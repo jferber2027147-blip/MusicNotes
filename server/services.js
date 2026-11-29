@@ -46,6 +46,17 @@ function checkPassword(password, stored) {
   return crypto.timingSafeEqual(Buffer.from(parts[1], "hex"), Buffer.from(test, "hex"));
 }
 
+// Checks in the database whether this username is an admin
+function verifyAdmin(username, callback) {
+  connection.query(
+    "SELECT role FROM users WHERE username = ?",
+    [username],
+    function(err, rows) {
+      callback(!err && rows.length > 0 && rows[0].role === 'admin');
+    }
+  );
+}
+
 var services_sql = function(app) {
 
     app.post('/create-account', function(req, res) {
@@ -215,6 +226,69 @@ var services_sql = function(app) {
           console.log("Review " + reviewId + " deleted by" + username);
           return res.json({msg: "Review deleted.", success: true});
         });
+    });
+
+        // Admin login: only works for accounts whose role is 'admin'
+    app.post('/admin-login', function(req, res) {
+          const username = req.body.username;
+          const password = req.body.password;
+
+          if (!username || !password) {
+            return res.json({msg: "Please enter an email and password."});
+          }
+
+          connection.query(
+            "SELECT * FROM users WHERE username = ? AND role = 'admin'",
+            [username],
+            function(err, rows) {
+              if (err) {
+                console.log(err);
+                return res.json({msg: "Something went wrong."});
+              }
+              if (rows.length === 0 || !checkPassword(password, rows[0].passwordHash)) {
+                return res.json({msg: "Wrong admin email or password."});
+              }
+              return res.json({msg: "Welcome, admin.", success: true, username: rows[0].username});
+          });
+    });
+
+    // Get every review (admins only)
+    app.get('/admin-reviews', function(req, res) {
+          verifyAdmin(req.query.username, function(isAdmin) {
+            if (!isAdmin) {
+              return res.status(403).json({msg: "Admins only."});
+            }
+            connection.query("SELECT * FROM reviews ORDER BY createdAt DESC", function(err, rows) {
+              if (err) {
+                console.log(err);
+                return res.json({msg: "Something went wrong.", reviews: []});
+              }
+              return res.json({reviews: rows});
+            });
+          });
+    });
+
+    // Delete any review (admins only)
+    app.delete('/admin-delete-review', function(req, res) {
+          verifyAdmin(req.body.username, function(isAdmin) {
+            if (!isAdmin) {
+              return res.status(403).json({msg: "Admins only."});
+            }
+            connection.query(
+              "DELETE FROM reviews WHERE reviewId = ?",
+              [req.body.reviewId],
+              function(err, result) {
+                if (err) {
+                  console.log(err);
+                  return res.json({msg: "Something went wrong."});
+                }
+                if (result.affectedRows === 0) {
+                  return res.json({msg: "Review not found."});
+                }
+                console.log("Admin deleted review " + req.body.reviewId);
+                return res.json({msg: "Review deleted.", success: true});
+            });
+          });
     });
 }
 
