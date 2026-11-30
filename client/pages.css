@@ -150,3 +150,27 @@ textarea {
 .delete-btn:hover {
   opacity: 0.85;
 }
+
+.section-heading {
+  margin: 24px 0 8px;
+  color: #111;
+}
+
+.review-card .date a {
+  color: #1a1ab0;
+  font-weight: bold;
+}
+
+.result-link {
+  display: block;
+  margin-top: 10px;
+  padding: 12px 16px;
+  background: #8f9be0;
+  color: #111;
+  text-decoration: none;
+  font-weight: bold;
+}
+
+.result-link:hover {
+  opacity: 0.85;
+}

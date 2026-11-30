@@ -32,6 +32,10 @@ var router = function(app) {
     app.get('/admin', function(req, res) {
         res.status(200).sendFile(path.join(__dirname + "/../client/admin.html"));
     })
+
+    app.get('/search', function(req, res) {
+        res.status(200).sendFile(path.join(__dirname + "/../client/search.html"));
+    })
 };
 
 module.exports = router; 

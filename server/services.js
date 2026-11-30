@@ -290,6 +290,49 @@ var services_sql = function(app) {
             });
           });
     });
+
+    //Search bar function
+    app.get('/search-all', function(req, res){
+      const q = (req.query.q || "").trim();
+
+      if (!q) {
+        return res.json({users: [], artists: [], reviews: []});
+      }
+      // Treat % and _ typed by the user as plain characters
+      const like = "%" + q.replace(/[\\%_]/g, "\\$&") + "%";
+
+      connection.query(
+        "SELECT username FROM users WHERE username LIKE ? ORDER BY username LIMIT 20",
+        [like],
+        function(err, users) {
+          if (err) {
+            console.log(err);
+            return res.json({msg: "Something went wrong.", users: [], artists: [], reviews: []});
+          }
+
+        connection.query(
+            "SELECT artist, COUNT(*) AS reviewCount FROM reviews WHERE artist LIKE ? GROUP BY artist ORDER BY artist LIMIT 20",
+            [like],
+            function(err, artists) {
+              if (err) {
+                console.log(err);
+                return res.json({msg: "Something went wrong.", users: [], artists: [], reviews: []});
+              }
+
+          connection.query(
+            "SELECT reviewId, username, itemType, title, artist, rating, body, createdAT FROM reviews WHERE title LIKE ? OR artist LIKE ? ORDER BY createdAt DESC LIMIT 50",
+            [like, like],
+             function(err, reviews) {
+              if (err) {
+                console.log(err);
+                return res.json({msg: "Something went wrong.", users: [], artists: [], reviews: []});
+              }
+              return res.json({users: users, artists: artists, reviews: reviews});
+          });
+        });
+      });
+    });
+
 }
 
 module.exports = services_sql;

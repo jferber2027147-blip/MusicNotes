@@ -1,19 +1,30 @@
-const user = sessionStorage.getItem("username");
-if (!user) {
+const loggedIn = sessionStorage.getItem("username");
+if (!loggedIn) {
   window.location.href = "/";
 }
 
-document.getElementById("profileName").textContent = user;
+const params = new URLSearchParams(window.location.search);
+const profileUser = params.get("user") || loggedIn;
+const isOwn = profileUser === loggedIn;
+
+document.getElementById("profileName").textContent = profileUser;
+
+if (!isOwn) {
+  document.getElementById("writeLink").style.display = "none";
+  document.getElementById("reviewsHeading").textContent = "Reviews";
+}
 
 const list = document.getElementById("reviewList");
 
 async function loadReviews() {
   try {
-    const response = await fetch("/user-reviews?username=" + encodeURIComponent(user));
+    const response = await fetch("/user-reviews?username=" + encodeURIComponent(profileUser));
     const data = await response.json();
 
     if (!data.reviews || data.reviews.length === 0) {
-      list.textContent = "No reviews yet. Write your first one!";
+      list.textContent = isOwn
+        ? "No reviews yet. Write your first one!"
+        : "This user hasn't posted any reviews yet.";
       return;
     }
 
@@ -35,42 +46,46 @@ async function loadReviews() {
       date.className = "date";
       date.textContent = new Date(r.createdAt).toLocaleDateString();
 
-      const editLink = document.createElement("a");
-      
-      editLink.href = "/review?id=" + r.reviewId;
-      editLink.textContent = "Edit";
-      editLink.className = "edit-link";
-      
+      card.append(heading, stars, text, date);
 
-      const deleteBtn = document.createElement("button");
-      deleteBtn.textContent = "Delete";
-      deleteBtn.className = "delete-btn";
-      deleteBtn.addEventListener("click", async function () {
-        if (!confirm("Delete this review? This can't be undone.")) {
+      // Edit and Delete only appear on your own profile
+      if (isOwn) {
+        const editLink = document.createElement("a");
+        editLink.href = "/review?id=" + r.reviewId;
+        editLink.textContent = "Edit";
+        editLink.className = "edit-link";
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.textContent = "Delete";
+        deleteBtn.className = "delete-btn";
+        deleteBtn.addEventListener("click", async function () {
+          if (!confirm("Delete this review? This can't be undone.")) {
             return;
-      }
-        try {
-        const response = await fetch("/delete-review", {
-            method: "DELETE",
-            headers: {"Content-Type": "application/json"},
-            body: JSON.stringify({ reviewId: r.reviewId, username: user })
-        });
-        const result = await response.json();
-        
-        if (result.success) {
-            card.remove();
-            if (list.children.length === 0) {
-                list.textContent = "No reviews yet. Write your first one!";
-            }
-            } else {
-                alert(result.msg);
-            }
-        } catch (error) {
-            alert("Could not reach the server.");
-        }
-    });
+          }
 
-    card.append(heading, stars, text, date, editLink, deleteBtn);
+          try {
+            const res = await fetch("/delete-review", {
+              method: "DELETE",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ reviewId: r.reviewId, username: loggedIn })
+            });
+            const result = await res.json();
+
+            if (result.success) {
+              card.remove();
+              if (list.children.length === 0) {
+                list.textContent = "No reviews yet. Write your first one!";
+              }
+            } else {
+              alert(result.msg);
+            }
+          } catch (error) {
+            alert("Could not reach the server.");
+          }
+        });
+
+        card.append(editLink, deleteBtn);
+      }
 
       list.appendChild(card);
     });
