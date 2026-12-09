@@ -86,6 +86,8 @@ async function loadReviews() {
 
         card.append(editLink, deleteBtn);
       }
+            
+      addCommentSection(card, r.reviewId);
 
       list.appendChild(card);
     });

@@ -36,8 +36,9 @@ function reviewCard(r) {
   who.textContent = r.username;
   by.appendChild(who);
   by.append(" on " + new Date(r.createdAt).toLocaleDateString());
-
+  
   card.append(heading, stars, text, by);
+  addCommentSection(card, r.reviewId);
   return card;
 }
 

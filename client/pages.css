@@ -174,3 +174,77 @@ textarea {
 .result-link:hover {
   opacity: 0.85;
 }
+
+.comment-toggle {
+  margin-top: 8px;
+  padding: 6px 16px;
+  border: none;
+  background: #d0d6f7;
+  color: #1a1ab0;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.comment-section {
+  margin-top: 12px;
+  padding: 12px;
+  background: #d0d6f7;
+}
+
+.comment {
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #8f9be0;
+}
+
+.comment a {
+  color: #1a1ab0;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.comment-date {
+  font-size: 0.8rem;
+  color: #333;
+}
+
+.comment p {
+  margin: 4px 0;
+  color: #111;
+  white-space: pre-wrap;
+}
+
+.comment-section textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px;
+  border: none;
+  background: white;
+  font-family: Arial, sans-serif;
+  font-size: 0.95rem;
+  resize: vertical;
+}
+
+.comment-post,
+.comment-delete {
+  margin-top: 6px;
+  padding: 6px 16px;
+  border: none;
+  background: #8f9be0;
+  color: #111;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.comment-delete {
+  margin-left: 8px;
+  background: white;
+  color: #b00020;
+}
+
+.comment-note {
+  margin: 6px 0 0;
+  font-weight: bold;
+  color: #111;
+}

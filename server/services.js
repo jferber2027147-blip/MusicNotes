@@ -32,6 +32,14 @@ connection.connect((err) => {
     "body TEXT NOT NULL, " +
     "createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP)"
   );
+    connection.query(
+    "CREATE TABLE IF NOT EXISTS comments (" +
+    "commentId INT AUTO_INCREMENT PRIMARY KEY, " +
+    "reviewId INT NOT NULL, " +
+    "username VARCHAR(50) NOT NULL, " +
+    "body VARCHAR(500) NOT NULL, " +
+    "createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP)"
+  );
 });
 
 function hashPassword(password) {
@@ -223,6 +231,9 @@ var services_sql = function(app) {
           if(result.affectedRows === 0) {
             return res.json({msg: "Review not found."})
           }
+
+          connection.query("DELETE FROM comments WHERE reviewId = ?", [reviewId]);
+
           console.log("Review " + reviewId + " deleted by" + username);
           return res.json({msg: "Review deleted.", success: true});
         });
@@ -285,6 +296,9 @@ var services_sql = function(app) {
                 if (result.affectedRows === 0) {
                   return res.json({msg: "Review not found."});
                 }
+
+                connection.query("DELETE FROM comments WHERE reviewId = ?", [req.body.reviewId]);
+
                 console.log("Admin deleted review " + req.body.reviewId);
                 return res.json({msg: "Review deleted.", success: true});
             });
@@ -333,6 +347,73 @@ var services_sql = function(app) {
       });
     });
 
+    // Get all comments on one review, oldest first
+    app.get('/review-comments', function(req, res) {
+          connection.query(
+            "SELECT commentId, username, body, createdAt FROM comments WHERE reviewId = ? ORDER BY createdAt ASC",
+            [req.query.reviewId],
+            function(err, rows) {
+              if (err) {
+                console.log(err);
+                return res.json({msg: "Something went wrong.", comments: []});
+              }
+              return res.json({comments: rows});
+          });
+    });
+
+     // Add a comment to a review
+    app.post('/add-comment', function(req, res) {
+          const reviewId = req.body.reviewId;
+          const username = req.body.username;
+          const body = (req.body.body || "").trim();
+
+          if (!reviewId || !username || !body) {
+            return res.json({msg: "Please write a comment first."});
+          }
+          if (body.length > 500) {
+            return res.json({msg: "Comments can be 500 characters at most."});
+          }
+
+          // Make sure the review exists before attaching a comment to it
+          connection.query("SELECT reviewId FROM reviews WHERE reviewId = ?", [reviewId], function(err, rows) {
+            if (err) {
+              console.log(err);
+              return res.json({msg: "Something went wrong."});
+            }
+            if (rows.length === 0) {
+              return res.json({msg: "That review no longer exists."});
+            }
+
+            connection.query(
+              "INSERT INTO comments (reviewId, username, body) VALUES (?, ?, ?)",
+              [reviewId, username, body],
+              function(err) {
+                if (err) {
+                  console.log(err);
+                  return res.json({msg: "Something went wrong saving your comment."});
+                }
+                console.log("New comment by " + username + " on review " + reviewId);
+                return res.json({msg: "Comment posted!", success: true});
+            });
+          });
+    });
+
+    // Delete your own comment
+    app.delete('/delete-comment', function(req, res) {
+          connection.query(
+            "DELETE FROM comments WHERE commentId = ? AND username = ?",
+            [req.body.commentId, req.body.username],
+            function(err, result) {
+              if (err) {
+                console.log(err);
+                return res.json({msg: "Something went wrong."});
+              }
+              if (result.affectedRows === 0) {
+                return res.json({msg: "Comment not found."});
+              }
+              return res.json({msg: "Comment deleted.", success: true});
+          });
+    });
 }
 
 module.exports = services_sql;
